@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>تحدي كاشف لغة الجسد</title>
+<style>
+:root{--bg:#1d1a26;--panel:#2b2738;--gray:#a7a3b3;--line:#454058;--purple:#8b5cf6;--light:#c4b5fd;--text:#f4f2f8;--ok:#4ade80;--bad:#fb7185}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Tajawal",Tahoma,"Segoe UI",sans-serif;background:linear-gradient(160deg,#1d1a26,#2e2350) fixed;color:var(--text);min-height:100vh;line-height:1.7}
+main{max-width:860px;margin:auto;padding:16px}
+h1{color:var(--light);text-align:center;font-size:1.8rem}
+h2{color:var(--light);font-size:1.2rem;margin-bottom:8px}
+.sub{text-align:center;color:var(--gray);margin-bottom:16px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:14px}
+.screen{display:none}.screen.on{display:block;animation:in .35s}
+@keyframes in{from{opacity:0;transform:translateY(10px)}}
+ul{padding-inline-start:20px;color:var(--gray)}
+label{display:block;margin:8px 0 4px;color:var(--light)}
+input,select{width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--text);font:inherit}
+button{font:inherit;cursor:pointer;border:0;border-radius:12px;padding:11px 18px;background:var(--purple);color:#fff;font-weight:bold}
+button.gray{background:var(--line)}
+button:disabled{opacity:.45;cursor:default}
+.row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:12px}
+#hud{position:sticky;top:0;z-index:5;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px;margin-bottom:10px}
+.hudrow{display:flex;justify-content:space-between;align-items:center;gap:8px}
+#time{font-size:1.6rem;font-weight:bold;direction:ltr}
+.bar{height:8px;background:var(--line);border-radius:9px;overflow:hidden;margin-top:6px}
+#fill{height:100%;background:var(--purple);width:100%;transition:width .2s linear}
+.low #time{color:var(--bad)}.low #fill{background:var(--bad)}
+#deck{display:flex;flex-wrap:wrap;gap:8px;min-height:60px;justify-content:center;margin-bottom:12px}
+.card{background:#ece9f4;color:#2e2350;border-radius:12px;padding:10px 12px;cursor:pointer;user-select:none;font-weight:bold;font-size:.95rem;border:3px solid transparent;transition:transform .15s}
+.card.sel{border-color:var(--purple);transform:scale(1.05);box-shadow:0 0 18px var(--purple)}
+#envs{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.env{background:var(--panel);border:2px dashed var(--line);border-radius:16px;min-height:150px;padding:8px;cursor:pointer}
+.env.over{border-color:var(--light);background:#3a3158}
+.env h3{font-size:1rem;color:var(--light);text-align:center;border-bottom:1px solid var(--line);padding-bottom:6px;margin-bottom:6px}
+.env .card{margin-bottom:6px;font-size:.85rem}
+table{width:100%;border-collapse:collapse;text-align:center}
+td,th{padding:8px;border-bottom:1px solid var(--line)}
+tr.win{background:#4c3a86}
+.item{border-inline-start:5px solid var(--ok);padding:6px 10px;margin-bottom:8px;background:var(--bg);border-radius:8px}
+.item.bad{border-color:var(--bad)}
+.item small{display:block;color:var(--gray)}
+#dock{position:sticky;bottom:0;z-index:6;display:none;grid-template-columns:1fr 1fr;gap:6px;padding:8px;background:var(--panel);border:2px solid var(--purple);border-radius:14px}
+#dock.on{display:grid}
+#dock button{font-size:.85rem;padding:12px 4px}
+.big{font-size:1.4rem;text-align:center;font-weight:bold}
+.conf{position:fixed;top:-12px;width:9px;height:14px;pointer-events:none;animation:fall linear forwards;z-index:9}
+@keyframes fall{to{transform:translateY(105vh) rotate(720deg)}}
+@media(max-width:420px){h1{font-size:1.4rem}.card{font-size:.85rem}.env .card{font-size:.78rem}}
+</style>
+</head>
+<body>
+<main>
+
+<section id="start" class="screen on">
+  <h1>🕵️‍♀️ تحدي كاشف لغة الجسد</h1>
+  <p class="sub">هل تستطيعين تصنيف الإشارات بشكل صحيح؟</p>
+  <div class="panel">
+    <h2>التعليمات</h2>
+    <ul>
+      <li>ستحصل كل مجموعة على مجموعة من البطاقات.</li>
+      <li>اقرأن كل بطاقة جيداً.</li>
+      <li>اضغطن على البطاقة ثم على الظرف المناسب (أو اسحبنها).</li>
+      <li>لديكنّ 3 دقائق فقط!</li>
+      <li>الفوز للأكثر إجابات صحيحة، وعند التعادل للأسرع.</li>
+    </ul>
+  </div>
+  <div class="panel">
+    <label for="names">أسماء المجموعات (افصلي بينها بفاصلة)</label>
+    <input id="names" value="المجموعة الأولى، المجموعة الثانية">
+    <label for="level">المستوى</label>
+    <select id="level">
+      <option value="3">سهل: 12 بطاقة</option>
+      <option value="5" selected>متوسط: 20 بطاقة</option>
+      <option value="7">محترفات: 28 بطاقة</option>
+    </select>
+    <div class="row">
+      <button id="go">ابدأن المنافسة 🚀</button>
+      <button class="gray" id="mute">🔊 الصوت</button>
+    </div>
+  </div>
+</section>
+
+<section id="ready" class="screen">
+  <div class="panel">
+    <p class="big" id="turn"></p>
+    <p class="sub">يبدأ الوقت بمجرد الضغط. بقية المجموعات لا تنظر 👀</p>
+    <div class="row"><button id="begin">جاهزات!</button></div>
+  </div>
+</section>
+
+<section id="play" class="screen">
+  <div id="hud">
+    <div class="hudrow"><b id="who"></b><span id="time">3:00</span><span id="left"></span></div>
+    <div class="bar"><div id="fill"></div></div>
+  </div>
+  <div id="deck"></div>
+  <div id="envs"></div>
+  <div id="dock"></div>
+  <div class="row">
+    <button id="done" disabled>✅ انتهينا</button>
+    <button class="gray" id="quit">إلغاء</button>
+  </div>
+</section>
+
+<section id="results" class="screen">
+  <h1>🏆 النتائج</h1>
+  <p class="big" id="winner"></p>
+  <div class="panel"><table><thead><tr><th>الترتيب</th><th>المجموعة</th><th>الصحيح</th><th>الوقت</th></tr></thead><tbody id="board"></tbody></table></div>
+  <div class="panel"><h2>🔍 مراجعة الإجابات</h2><select id="pick"></select><div id="review" style="margin-top:10px"></div>
+  <p class="sub">تذكرن: الإشارة الواحدة لا تكفي للحكم على شخص، فالمعنى يختلف حسب الموقف والثقافة.</p></div>
+  <div class="row"><button id="again">جولة جديدة 🔁</button></div>
+</section>
+
+</main>
+<script>
+const CATS = ["الحضور والثقة", "الانكماش والتوتر", "الحواجز والانغلاق", "التناغم والاحتواء"];
+const ICONS = ["👑", "😰", "🚧", "🤝"];
+// أضيفي أو عدّلي البطاقات هنا: [الإشارة، التفسير]. يلزم 7 على الأقل في كل ظرف.
+const CARDS = [
+ [["الوقوف بظهر مستقيم وكتفين مرتاحين","وضعية ممتدة ومرتاحة توحي بالثقة."],
+  ["تواصل بصري ثابت وهادئ","يدل على الحضور والاطمئنان."],
+  ["حركات يد مفتوحة ومتزنة أثناء الشرح","تدعم الكلام وتظهر التمكن."],
+  ["المشي بخطوات ثابتة ورأس مرفوع","إيقاع متزن يعكس الثقة."],
+  ["ملامسة أطراف أصابع اليدين على شكل هرم","إشارة ترتبط غالباً بالثقة بالرأي."],
+  ["توزيع وزن الجسم بالتساوي على القدمين","وقفة مستقرة تدل على الثبات."],
+  ["التوقف بهدوء قبل الإجابة دون ارتباك","من لا يستعجل يبدو متمكناً."]],
+ [["قضم الأظافر","سلوك شائع عند القلق."],
+  ["هز الساق بسرعة ودون توقف","تفريغ للتوتر."],
+  ["فرك الرقبة مراراً","حركة تهدئة ذاتية عند الانزعاج."],
+  ["انحناء الكتفين وخفض الرأس","انكماش الجسم يوحي بعدم الارتياح."],
+  ["العبث المتكرر بالخاتم أو القلم","انشغال اليدين يظهر التوتر."],
+  ["عض الشفة أثناء انتظار النتيجة","علامة ترقب وقلق."],
+  ["ضم المرفقين والركبتين ليبدو الجسم أصغر","محاولة لا شعورية لتقليل الظهور."]],
+ [["تشبيك الذراعين بإحكام على الصدر","حاجز بين الشخص ومن أمامه."],
+  ["وضع الحقيبة في الحضن كأنها درع","استخدام غرض كفاصل."],
+  ["إدارة الجسم بعيداً عن المتحدثة","انسحاب من التفاعل."],
+  ["رفع الكف في وجه المتحدثة","طلب للتوقف وصد للكلام."],
+  ["إرجاع الكرسي للخلف أثناء النقاش","زيادة المسافة توحي بالتحفظ."],
+  ["التحديق في الهاتف أثناء حديث الزميلة","حاجز يقطع التواصل."],
+  ["زم الشفتين وإشاحة الوجه","رفض أو امتناع عن المشاركة."]],
+ [["الإيماء بالرأس أثناء الاستماع","تشجيع على مواصلة الحديث."],
+  ["الميل قليلاً نحو المتحدثة","اهتمام وقرب."],
+  ["تقليد عفوي لجلسة الطرف الآخر","المحاكاة علامة انسجام."],
+  ["ابتسامة دافئة تصل إلى العينين","تنقل الألفة والقبول."],
+  ["وضع اليد على القلب تعاطفاً","مشاركة وجدانية."],
+  ["ربتة لطيفة على كتف صديقة حزينة","دعم واحتواء."],
+  ["إمالة الرأس بلطف مع نظرة مهتمة","إصغاء متعاطف."]]
+];
+
+const $ = id => document.getElementById(id);
+const TOTAL = 180;
+let teams = [], turn = 0, round = [], places = [], selected = null, started = 0, timer = null, sound = true, audio;
+
+const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const fmt = s => Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStart(2, "0");
+const show = id => { document.querySelectorAll(".screen").forEach(s => s.classList.toggle("on", s.id === id)); scrollTo(0, 0); };
+const el = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
+
+function beep(freq, dur = .08) {
+  if (!sound) return;
+  try {
+    audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+    const o = audio.createOscillator(), g = audio.createGain();
+    o.frequency.value = freq; g.gain.value = .07;
+    o.connect(g); g.connect(audio.destination); o.start(); o.stop(audio.currentTime + dur);
+  } catch (e) {}
+}
+
+$("mute").onclick = () => { sound = !sound; $("mute").textContent = sound ? "🔊 الصوت" : "🔇 صامت"; };
+
+$("go").onclick = () => {
+  const names = $("names").value.split(/[,،]/).map(s => s.trim()).filter(Boolean);
+  teams = (names.length ? names : ["المجموعة"]).map(name => ({ name }));
+  const n = +$("level").value;
+  // نفس البطاقات لكل المجموعات لتكون المنافسة عادلة
+  round = CARDS.flatMap((list, cat) => shuffle(list).slice(0, n).map(([text, why]) => ({ text, why, cat })));
+  turn = 0; nextTurn();
+};
+
+function nextTurn() {
+  $("turn").textContent = "دور: " + teams[turn].name;
+  show("ready");
+}
+
+$("begin").onclick = () => {
+  places = round.map(() => -1); selected = null;
+  teams[turn].order = shuffle(round.map((_, i) => i));
+  $("who").textContent = teams[turn].name;
+  started = Date.now();
+  render(); show("play"); tick();
+  clearInterval(timer); timer = setInterval(tick, 200);
+};
+
+function tick() {
+  const left = Math.max(0, TOTAL - (Date.now() - started) / 1000);
+  const whole = Math.ceil(left);
+  if (whole <= 10 && whole > 0 && $("time").textContent !== fmt(whole)) beep(880);
+  $("time").textContent = fmt(whole);
+  $("fill").style.width = (left / TOTAL * 100) + "%";
+  $("hud").classList.toggle("low", left <= 30);
+  if (left <= 0) finish();
+}
+
+function cardEl(i) {
+  const c = el("div", round[i].text, "card" + (selected === i ? " sel" : ""));
+  c.draggable = true; c.tabIndex = 0; c.setAttribute("role", "button");
+  c.onclick = e => { e.stopPropagation(); selected = selected === i ? null : i; beep(500); render(); };
+  c.onkeydown = e => { if (e.key === "Enter") c.click(); };
+  c.ondragstart = e => e.dataTransfer.setData("text/plain", i);
+  return c;
+}
+
+function place(i, cat) { places[i] = cat; selected = null; beep(660); render(); }
+
+function dropZone(node, cat) {
+  node.onclick = () => { if (selected !== null) place(selected, cat); };
+  node.ondragover = e => { e.preventDefault(); node.classList.add("over"); };
+  node.ondragleave = () => node.classList.remove("over");
+  node.ondrop = e => {
+    e.preventDefault(); node.classList.remove("over");
+    const data = e.dataTransfer.getData("text/plain");
+    if (/^\d+$/.test(data) && round[+data]) place(+data, cat);
+  };
+}
+
+function render() {
+  const order = teams[turn].order, deck = $("deck"), envs = $("envs");
+  deck.replaceChildren(...order.filter(i => places[i] === -1).map(cardEl));
+  dropZone(deck, -1);
+  envs.replaceChildren(...CATS.map((name, cat) => {
+    const box = el("div", null, "env");
+    const mine = order.filter(i => places[i] === cat);
+    box.append(el("h3", `✉️ ${ICONS[cat]} ${name} (${mine.length})`), ...mine.map(cardEl));
+    dropZone(box, cat);
+    return box;
+  }));
+  $("dock").classList.toggle("on", selected !== null);
+  $("dock").replaceChildren(...CATS.map((name, cat) => {
+    const b = el("button", `${ICONS[cat]} ${name}`);
+    b.onclick = () => place(selected, cat);
+    return b;
+  }));
+  const remaining = places.filter(p => p === -1).length;
+  $("left").textContent = "باقي " + remaining;
+  $("done").disabled = remaining > 0;
+}
+
+function finish() {
+  clearInterval(timer);
+  const t = teams[turn];
+  t.time = Math.min(TOTAL, (Date.now() - started) / 1000);
+  t.places = [...places];
+  t.score = round.filter((c, i) => places[i] === c.cat).length;
+  beep(523, .15); setTimeout(() => beep(784, .25), 160);
+  turn++;
+  if (turn < teams.length) nextTurn(); else results();
+}
+
+$("done").onclick = finish;
+$("quit").onclick = () => { if (confirm("إلغاء المنافسة؟")) { clearInterval(timer); show("start"); } };
+$("again").onclick = () => show("start");
+
+function results() {
+  const ranked = [...teams].sort((a, b) => b.score - a.score || a.time - b.time);
+  const best = ranked[0];
+  $("winner").textContent = best.score === 0 ? "حاولن مرة أخرى 💜"
+    : teams.length === 1 ? `نتيجتكن: ${best.score} من ${round.length} 💜`
+    : `الفائزة: ${best.name} 🎉`;
+  $("board").replaceChildren(...ranked.map((t, i) => {
+    const tr = el("tr", null, i === 0 && t.score ? "win" : "");
+    const pct = t.score / round.length;
+    const badge = pct === 1 ? " 🥇 كاشفة خبيرة" : pct >= .75 ? " 🔎 محققة ماهرة" : " 🌱 متدربة";
+    [i + 1, t.name + badge, `${t.score}/${round.length}`, fmt(t.time)].forEach(v => tr.append(el("td", v)));
+    return tr;
+  }));
+  $("pick").replaceChildren(...teams.map((t, i) => { const o = el("option", t.name); o.value = i; return o; }));
+  review(0); show("results");
+  if (best.score) confetti();
+}
+
+function review(k) {
+  const t = teams[k];
+  const wrongFirst = round.map((c, i) => i).sort((a, b) => (t.places[a] === round[a].cat) - (t.places[b] === round[b].cat));
+  $("review").replaceChildren(...wrongFirst.map(i => {
+    const c = round[i], ok = t.places[i] === c.cat;
+    const d = el("div", (ok ? "✔️ " : "✖️ ") + c.text, "item" + (ok ? "" : " bad"));
+    d.append(el("small", `${ICONS[c.cat]} ${CATS[c.cat]}: ${c.why}`));
+    return d;
+  }));
+}
+$("pick").onchange = e => review(+e.target.value);
+
+function confetti() {
+  for (let i = 0; i < 90; i++) {
+    const p = el("div", null, "conf");
+    p.style.left = Math.random() * 100 + "vw";
+    p.style.background = ["#8b5cf6", "#c4b5fd", "#a7a3b3", "#fff"][i % 4];
+    p.style.animationDuration = 2 + Math.random() * 2 + "s";
+    p.style.animationDelay = Math.random() + "s";
+    document.body.append(p);
+    setTimeout(() => p.remove(), 5500);
+  }
+}
+</script>
+</body>
+</html>
